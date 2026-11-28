@@ -98,8 +98,8 @@ button.btn:disabled { opacity: .5; }
 <section id="general">
   <h2>Shortcut</h2>
   <div class="group">
-    <div class="row"><div class="name">Dictation shortcut<small>Click, then press the new key combination</small></div>
-      <div class="ctl"><button class="btn key" id="hotkey" type="button"></button></div></div>
+    <div class="row"><div class="name">Dictation shortcut<small>Pick one from the list, or click the button and press a new key combination</small></div>
+      <div class="ctl"><select id="hotkeyPreset" aria-label="Shortcut presets"></select> <button class="btn key" id="hotkey" type="button"></button></div></div>
   </div>
   <h2>Behavior</h2>
   <div class="group">
@@ -236,6 +236,7 @@ function render() {
   }
   for (const b of $$("#pos button")) b.setAttribute("aria-pressed", b.dataset.v === config.panel.position);
   $("#hotkey").textContent = prettyKey(config.hotkey);
+  renderHotkeyPresets();
   $("#keywordRow").hidden = config.enter_mode !== "keyword";
   drawMock();
 }
@@ -344,10 +345,31 @@ function captureHotkey() {
     window.removeEventListener("keydown", onKey, true);
     button.classList.remove("rec");
     button.textContent = prettyKey(config.hotkey);
+    renderHotkeyPresets();
   }
   window.addEventListener("keydown", onKey, true);
 }
 $("#hotkey").addEventListener("click", captureHotkey);
+
+const IS_MAC = !navigator.platform.startsWith("Win");
+const HOTKEY_PRESETS = [
+  "control+shift+KeyK", "control+shift+Space", "control+alt+Space", "control+shift+KeyD",
+  "alt+shift+KeyD", "control+shift+KeyV", ...(IS_MAC ? ["super+shift+KeyK", "alt+Space"] : []),
+  "F8", "F9", "F10", "F12",
+];
+function renderHotkeyPresets() {
+  const select = $("#hotkeyPreset");
+  const list = HOTKEY_PRESETS.includes(config.hotkey) ? HOTKEY_PRESETS : [config.hotkey, ...HOTKEY_PRESETS];
+  select.replaceChildren(...list.map(k => new Option(
+    prettyKey(k) + (HOTKEY_PRESETS.includes(k) ? "" : " (custom)"), k, false, k === config.hotkey)));
+}
+$("#hotkeyPreset").addEventListener("change", e => {
+  config.hotkey = e.target.value;
+  $("#error").textContent = "";
+  $("#hotkey").textContent = prettyKey(config.hotkey);
+  renderHotkeyPresets();
+  save();
+});
 
 let downloading = null;
 let consentFor = null;

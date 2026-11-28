@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.3
+
+- The dictation shortcut can now be picked from a list in Settings, as well as recorded by pressing keys.
+
 ## 0.2.2
 
 - The waveform and the dictated text now share one panel height, which follows the text size.
