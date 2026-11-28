@@ -53,6 +53,18 @@ button.btn:hover { background: var(--active); }
 .seg button[aria-pressed="true"] { background: var(--accent); color: #fff; font-weight: 500; }
 .key { font-variant-numeric: tabular-nums; min-width: 120px; text-align: center; }
 .key.rec { outline: 2px solid var(--accent); }
+.picker { border-top: 1px solid var(--line); padding: 10px 12px 12px; }
+.picker[hidden] { display: none; }
+.picker h3 { font-size: 11px; font-weight: 600; color: var(--muted); margin: 4px 0 6px; }
+.mods { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 8px; }
+.ptabs { display: flex; flex-wrap: wrap; gap: 2px 12px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+.ptabs button { all: unset; padding: 4px 0; color: var(--muted); border-bottom: 2px solid transparent; }
+.ptabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+.keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)); gap: 6px; }
+.cap { background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 5px; padding: 5px 4px; font: inherit; }
+.cap:hover { background: var(--active); }
+.cap[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.pfoot { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; color: var(--muted); font-size: 11px; }
 .model { display: flex; gap: 10px; align-items: flex-start; }
 .model input { margin-top: 2px; }
 .tag { font-size: 11px; color: var(--muted); }
@@ -98,8 +110,16 @@ button.btn:disabled { opacity: .5; }
 <section id="general">
   <h2>Shortcut</h2>
   <div class="group">
-    <div class="row"><div class="name">Dictation shortcut<small>Pick one from the list, or click the button and press a new key combination</small></div>
-      <div class="ctl"><select id="hotkeyPreset" aria-label="Shortcut presets"></select> <button class="btn key" id="hotkey" type="button"></button></div></div>
+    <div class="row"><div class="name">Dictation shortcut<small>Click to choose modifiers and a key, or press the combination</small></div>
+      <div class="ctl"><button class="btn key" id="hotkey" type="button" aria-expanded="false"></button></div></div>
+    <div class="picker" id="picker" hidden>
+      <h3>Modifiers (multiple allowed)</h3>
+      <div class="mods" id="pickMods"></div>
+      <h3>Key</h3>
+      <div class="ptabs" id="pickTabs"></div>
+      <div class="keys" id="pickKeys"></div>
+      <div class="pfoot"><span id="pickHint">Or press the keys now. Esc closes.</span><button class="btn" id="pickClose" type="button">Done</button></div>
+    </div>
   </div>
   <h2>Behavior</h2>
   <div class="group">
@@ -236,7 +256,6 @@ function render() {
   }
   for (const b of $$("#pos button")) b.setAttribute("aria-pressed", b.dataset.v === config.panel.position);
   $("#hotkey").textContent = prettyKey(config.hotkey);
-  renderHotkeyPresets();
   $("#keywordRow").hidden = config.enter_mode !== "keyword";
   drawMock();
 }
@@ -319,57 +338,95 @@ for (const b of $$("#pos button")) b.addEventListener("click", () => {
   save();
 });
 
-const NAMES = { control: "Ctrl", shift: "Shift", alt: "Alt", super: "Cmd" };
-function prettyKey(text) {
-  return text.split("+").map(p => NAMES[p] || p.replace(/^Key|^Digit/, "")).join(" + ");
-}
-function captureHotkey() {
-  const button = $("#hotkey");
-  button.classList.add("rec");
-  button.textContent = "Press keys…";
-  const onKey = e => {
-    e.preventDefault();
-    if (e.key === "Escape") return finish();
-    if (["Control", "Shift", "Alt", "Meta"].includes(e.key)) return;
-    const mods = [e.ctrlKey && "control", e.shiftKey && "shift", e.altKey && "alt", e.metaKey && "super"].filter(Boolean);
-    if (!mods.length && !/^F\d+$/.test(e.code)) {
-      $("#error").textContent = "Use at least one modifier key.";
-      return;
-    }
-    $("#error").textContent = "";
-    config.hotkey = [...mods, e.code].join("+");
-    finish();
-    save();
-  };
-  function finish() {
-    window.removeEventListener("keydown", onKey, true);
-    button.classList.remove("rec");
-    button.textContent = prettyKey(config.hotkey);
-    renderHotkeyPresets();
-  }
-  window.addEventListener("keydown", onKey, true);
-}
-$("#hotkey").addEventListener("click", captureHotkey);
-
 const IS_MAC = !navigator.platform.startsWith("Win");
-const HOTKEY_PRESETS = [
-  "control+shift+KeyK", "control+shift+Space", "control+alt+Space", "control+shift+KeyD",
-  "alt+shift+KeyD", "control+shift+KeyV", ...(IS_MAC ? ["super+shift+KeyK", "alt+Space"] : []),
-  "F8", "F9", "F10", "F12",
+const NAMES = { control: "Ctrl", shift: "Shift", alt: IS_MAC ? "Option" : "Alt", super: IS_MAC ? "Cmd" : "Win" };
+const range = (a, b, f) => Array.from({ length: b - a + 1 }, (_, i) => f(a + i));
+const KEY_TABS = [
+  ["Letters", range(65, 90, c => ["Key" + String.fromCharCode(c), String.fromCharCode(c)])],
+  ["Numbers", range(0, 9, i => ["Digit" + i, String(i)])],
+  ["Function", range(1, IS_MAC ? 20 : 24, i => ["F" + i, "F" + i])],
+  ["Navigation", [["ArrowUp", "↑"], ["ArrowDown", "↓"], ["ArrowLeft", "←"], ["ArrowRight", "→"], ["Home", "Home"], ["End", "End"], ["PageUp", "PageUp"], ["PageDown", "PageDown"]]],
+  ["Editing", [["Space", "Space"], ["Enter", "Enter"], ["Tab", "Tab"], ["Backspace", "Backspace"], ["Delete", "Delete"], ["Insert", "Insert"], ["CapsLock", "CapsLock"], ["PrintScreen", "PrintScreen"], ...(IS_MAC ? [] : [["ScrollLock", "ScrollLock"], ["Pause", "Pause"]])]],
+  ["Symbols", [["Minus", "-"], ["Equal", "="], ["BracketLeft", "["], ["BracketRight", "]"], ["Backslash", "\\"], ["Semicolon", ";"], ["Quote", "'"], ["Backquote", "`"], ["Comma", ","], ["Period", "."], ["Slash", "/"]]],
+  ["Numpad", [...range(0, 9, i => ["Numpad" + i, "Num" + i]), ["NumpadDecimal", "Num."], ["NumpadAdd", "Num+"], ["NumpadSubtract", "Num-"], ["NumpadMultiply", "Num*"], ["NumpadDivide", "Num/"], ["NumpadEnter", "NumEnter"]]],
+  ["Japanese", [...(IS_MAC ? [["Lang2", "英数"], ["Lang1", "かな"]] : [["Convert", "変換"], ["NonConvert", "無変換"]]), ["IntlYen", "¥"], ["IntlRo", "ろ"]]],
 ];
-function renderHotkeyPresets() {
-  const select = $("#hotkeyPreset");
-  const list = HOTKEY_PRESETS.includes(config.hotkey) ? HOTKEY_PRESETS : [config.hotkey, ...HOTKEY_PRESETS];
-  select.replaceChildren(...list.map(k => new Option(
-    prettyKey(k) + (HOTKEY_PRESETS.includes(k) ? "" : " (custom)"), k, false, k === config.hotkey)));
+const KEY_LABEL = Object.fromEntries(KEY_TABS.flatMap(([, keys]) => keys));
+const MOD_ORDER = ["control", "shift", "alt", "super"];
+function splitHotkey(text) {
+  const parts = text.split("+");
+  return { mods: parts.slice(0, -1), key: parts[parts.length - 1] };
 }
-$("#hotkeyPreset").addEventListener("change", e => {
-  config.hotkey = e.target.value;
+function prettyKey(text) {
+  return text.split("+").map(p => NAMES[p] || KEY_LABEL[p] || p.replace(/^Key|^Digit/, "")).join(" + ");
+}
+function setHotkey(mods, key) {
+  if (!mods.length && !/^F\d+$/.test(key)) {
+    $("#error").textContent = "Add at least one modifier, or use an F key alone.";
+    return false;
+  }
   $("#error").textContent = "";
+  config.hotkey = [...MOD_ORDER.filter(m => mods.includes(m)), key].join("+");
   $("#hotkey").textContent = prettyKey(config.hotkey);
-  renderHotkeyPresets();
   save();
-});
+  return true;
+}
+let pickTab = 0, pickMods = null, pickKey = null;
+function cap(label, on, onClick) {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "cap"; b.textContent = label;
+  b.setAttribute("aria-pressed", on);
+  b.addEventListener("click", onClick);
+  return b;
+}
+function renderPicker() {
+  $("#pickMods").replaceChildren(...MOD_ORDER.map(m => cap(NAMES[m], pickMods.includes(m), () => {
+    pickMods = pickMods.includes(m) ? pickMods.filter(x => x !== m) : [...pickMods, m];
+    setHotkey(pickMods, pickKey);
+    renderPicker();
+  })));
+  $("#pickTabs").replaceChildren(...KEY_TABS.map(([name], i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = name; b.setAttribute("aria-selected", i === pickTab);
+    b.addEventListener("click", () => { pickTab = i; renderPicker(); });
+    return b;
+  }));
+  $("#pickKeys").replaceChildren(...KEY_TABS[pickTab][1].map(([code, label]) => cap(label, code === pickKey, () => {
+    pickKey = code;
+    setHotkey(pickMods, pickKey);
+    renderPicker();
+  })));
+}
+function onPickerKey(e) {
+  if (["Control", "Shift", "Alt", "Meta"].includes(e.key)) return;
+  e.preventDefault();
+  if (e.key === "Escape") return closePicker();
+  const mods = [e.ctrlKey && "control", e.shiftKey && "shift", e.altKey && "alt", e.metaKey && "super"].filter(Boolean);
+  if (setHotkey(mods, e.code)) {
+    pickMods = mods; pickKey = e.code;
+    const i = KEY_TABS.findIndex(([, keys]) => keys.some(([c]) => c === e.code));
+    if (i >= 0) pickTab = i;
+    renderPicker();
+  }
+}
+function openPicker() {
+  ({ mods: pickMods, key: pickKey } = splitHotkey(config.hotkey));
+  const i = KEY_TABS.findIndex(([, keys]) => keys.some(([c]) => c === pickKey));
+  pickTab = i >= 0 ? i : 0;
+  renderPicker();
+  $("#picker").hidden = false;
+  $("#hotkey").classList.add("rec");
+  $("#hotkey").setAttribute("aria-expanded", "true");
+  window.addEventListener("keydown", onPickerKey, true);
+}
+function closePicker() {
+  $("#picker").hidden = true;
+  $("#hotkey").classList.remove("rec");
+  $("#hotkey").setAttribute("aria-expanded", "false");
+  window.removeEventListener("keydown", onPickerKey, true);
+}
+$("#hotkey").addEventListener("click", () => $("#picker").hidden ? openPicker() : closePicker());
+$("#pickClose").addEventListener("click", closePicker);
 
 let downloading = null;
 let consentFor = null;

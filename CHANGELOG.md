@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.4
+
+- The dictation shortcut can be set by choosing modifiers and any key in Settings, as well as by pressing keys.
+
 ## 0.2.3
 
 - The dictation shortcut can now be picked from a list in Settings, as well as recorded by pressing keys.
