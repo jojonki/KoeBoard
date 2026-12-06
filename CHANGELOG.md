@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.5
+
+- Added the Haas-ja v1.0 jojonki quantized ONNX model (unofficial speaker-adapted variant) to Settings.
+
 ## 0.2.4
 
 - The dictation shortcut can be set by choosing modifiers and any key in Settings, as well as by pressing keys.

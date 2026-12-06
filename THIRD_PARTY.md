@@ -7,18 +7,19 @@ KoeBoard はモデルを同梱しません。設定画面でユーザーが選�
 | モデル | ライセンス | 取得元 | 注意 |
 |---|---|---|---|
 | Haas-ja-v1.0(量子化 ONNX、既定) | Apache-2.0 | [oboroge0/Haas-ja-v1.0-onnx-quantized](https://huggingface.co/oboroge0/Haas-ja-v1.0-onnx-quantized) | 原著は Third Intelligence。ONNX 版は非公式変換。詳細は[下記](#haas-ja-v10-のライセンス)を参照してください |
+| Haas-ja-v1.0 jojonki(量子化 ONNX、個人話者適応) | Apache-2.0 | [jojonki/Haas-ja-v1.0-jojonki-onnx-quantized](https://huggingface.co/jojonki/Haas-ja-v1.0-jojonki-onnx-quantized) | 原著は Third Intelligence。特定話者(jojonki)向けの非公式ファインチューニング・ONNX 変換版。詳細は[下記](#haas-ja-v10-のライセンス)を参照してください |
 | reazonspeech-k2-v2(int8、軽量) | Apache-2.0 | [reazon-research/reazonspeech-k2-v2](https://huggingface.co/reazon-research/reazonspeech-k2-v2) | リポジトリに LICENSE ファイルはなく、モデルカードの表記に基づきます |
 
 モデルの重みのライセンスと、学習データ(ReazonSpeech、Common Voice、YODAS など)の利用条件は別の話です。商用利用では学習データの条件も確認してください。たとえば ReazonSpeech コーパスは CDLA-Sharing-1.0 で、利用目的は著作権法第 30 条の 4 に定める情報解析に限られています。
 
 ### Haas-ja-v1.0 のライセンス
 
-| | 原著 | KoeBoard が取得する ONNX 変換版 |
-|---|---|---|
-| モデル | [Haas-ja-v1.0](https://huggingface.co/third-intelligence/Haas-ja-v1.0) | [Haas-ja-v1.0-onnx-quantized](https://huggingface.co/oboroge0/Haas-ja-v1.0-onnx-quantized) |
-| 提供者 | Third Intelligence, Inc. | oboroge0(非公式変換。Third Intelligence の公認ではありません) |
-| ライセンス | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)(重みと推論コード。第三者のコンポーネントはそれぞれのライセンスに従います) | [Apache License 2.0](https://huggingface.co/oboroge0/Haas-ja-v1.0-onnx-quantized/blob/7f5ab0a4b1bf39db78afd6691eeecbc4f9d42e39/LICENSE) |
-| ライセンスの根拠 | モデルカードの表記 | リポジトリの `LICENSE` と `NOTICE` |
+| | 原著 | KoeBoard が取得する ONNX 変換版 | KoeBoard が取得する話者適応 ONNX 版 |
+|---|---|---|---|
+| モデル | [Haas-ja-v1.0](https://huggingface.co/third-intelligence/Haas-ja-v1.0) | [Haas-ja-v1.0-onnx-quantized](https://huggingface.co/oboroge0/Haas-ja-v1.0-onnx-quantized) | [Haas-ja-v1.0-jojonki-onnx-quantized](https://huggingface.co/jojonki/Haas-ja-v1.0-jojonki-onnx-quantized) |
+| 提供者 | Third Intelligence, Inc. | oboroge0(非公式変換。Third Intelligence の公認ではありません) | jojonki(非公式の話者適応・変換版。Third Intelligence および oboroge0 の公認ではありません) |
+| ライセンス | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)(重みと推論コード。第三者のコンポーネントはそれぞれのライセンスに従います) | [Apache License 2.0](https://huggingface.co/oboroge0/Haas-ja-v1.0-onnx-quantized/blob/7f5ab0a4b1bf39db78afd6691eeecbc4f9d42e39/LICENSE) | [Apache License 2.0](https://huggingface.co/jojonki/Haas-ja-v1.0-jojonki-onnx-quantized/blob/64c41b688b3af4deea5fc2c70f42b51a4f3869f4/LICENSE) |
+| ライセンスの根拠 | モデルカードの表記 | リポジトリの `LICENSE` と `NOTICE` | リポジトリの `LICENSE` と `NOTICE` |
 
 ONNX 変換版の `LICENSE` と `NOTICE` は、モデルと一緒にモデルのフォルダーへ取得します。`NOTICE` の全文は次のとおりです。
 
@@ -39,6 +40,38 @@ conversion/fla_cpu_shim.py reimplements decode-time kernels of flash-linear-atte
 (https://github.com/fla-org/flash-linear-attention, MIT License) in pure PyTorch.
 
 This conversion is unofficial and is not endorsed by Third Intelligence.
+```
+
+話者適応 ONNX 版(`jojonki/Haas-ja-v1.0-jojonki-onnx-quantized`)の `NOTICE` の全文は次のとおりです。
+
+```text
+Haas-ja-v1.0-jojonki-onnx-quantized
+
+This is a modified, fine-tuned, and quantized derivative of Haas-ja-v1.0 by
+Third Intelligence (https://huggingface.co/third-intelligence/Haas-ja-v1.0),
+licensed under the Apache License 2.0.
+
+The ONNX export and 4-bit/int8 quantization pipeline follows
+oboroge0/Haas-ja-v1.0-onnx-quantized
+(https://huggingface.co/oboroge0/Haas-ja-v1.0-onnx-quantized,
+revision 7f5ab0a4b1bf39db78afd6691eeecbc4f9d42e39, Apache License 2.0), including
+conversion/fla_cpu_shim.py which reimplements decode-time kernels of
+flash-linear-attention (https://github.com/fla-org/flash-linear-attention,
+MIT License) in pure PyTorch.
+
+Changes from the original Haas-ja-v1.0:
+- Fine-tuned only the upper 12 FastConformer encoder layers (layers 12-23) with
+  the KDA prediction network, TDT joint network, lower 12 encoder layers, and
+  all BatchNorm running statistics strictly frozen, using speaker-adapted
+  quiet/mumbling Japanese developer/AI-agent speech (VibeKey microphone) plus
+  clean solo Japanese NLP podcast anchor utterances (native vocabulary aligned;
+  zero uppercase/OOV byte-fallback tokens).
+- Applied WiSE-FT weight-space ensembling (alpha = 0.85 * fine-tuned + 0.15 * base).
+- Exported to sherpa-onnx compatible ONNX and quantized the encoder (pointwise
+  convolutions to int8, MatMul weights to 4-bit symmetric block-size 32).
+
+This model is an unofficial personal adaptation and is not endorsed by
+Third Intelligence or oboroge0.
 ```
 
 ## 主なランタイム依存

@@ -101,6 +101,7 @@ rustup target add x86_64-pc-windows-gnu
 |---|---|---|---|---|---|
 | Haas-ja v1.0 量子化版(既定、[非公式 ONNX 変換](https://huggingface.co/oboroge0/Haas-ja-v1.0-onnx-quantized)) | 約 480MB | 約 150〜200ms | 約 1 秒 | 約 0.8GB | あり |
 | ReazonSpeech k2 v2 int8 | 約 160MB | 約 55ms | 約 0.2 秒 | 約 0.6GB | なし |
+| Haas-ja v1.0 jojonki 量子化版([非公式話者適応 ONNX](https://huggingface.co/jojonki/Haas-ja-v1.0-jojonki-onnx-quantized)、個人用) | 約 480MB | 約 150〜200ms | 約 1 秒 | 約 0.8GB | あり |
 
 ライセンスの詳細は [THIRD_PARTY.md](THIRD_PARTY.md) を参照してください。
 
