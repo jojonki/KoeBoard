@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.6
+
+- Added the Haas-ja v1.5 jojonki quantized ONNX model (unofficial speaker-adapted variant with built-in filler removal) to Settings.
+
 ## 0.2.5
 
 - Added the Haas-ja v1.0 jojonki quantized ONNX model (unofficial speaker-adapted variant) to Settings.
